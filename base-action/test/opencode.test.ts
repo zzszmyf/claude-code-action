@@ -63,7 +63,7 @@ describe("applyOpenCodeConfig", () => {
     const env: Record<string, string | undefined> = {
       OPENCODE_API_KEY: "oc_sk_test",
       OPENCODE_BASE_URL: "https://opencode.ai/inference/anthropic",
-      OPENCODE_MODEL: "deepseek-v4.1-flash",
+      OPENCODE_MODEL: "glm-5.4",
       OPENCODE_OPUS_MODEL: "glm-5.3-flash",
       OPENCODE_SONNET_MODEL: "kimi-k3.1-pro",
       OPENCODE_HAIKU_MODEL: "hy4-flash",
@@ -73,7 +73,7 @@ describe("applyOpenCodeConfig", () => {
     expect(env.ANTHROPIC_BASE_URL).toBe(
       "https://opencode.ai/inference/anthropic",
     );
-    expect(env.ANTHROPIC_MODEL).toBe("deepseek-v4.1-flash");
+    expect(env.ANTHROPIC_MODEL).toBe("glm-5.4");
     expect(env.ANTHROPIC_DEFAULT_OPUS_MODEL).toBe("glm-5.3-flash");
     expect(env.ANTHROPIC_DEFAULT_SONNET_MODEL).toBe("kimi-k3.1-pro");
     expect(env.ANTHROPIC_DEFAULT_HAIKU_MODEL).toBe("hy4-flash");
@@ -82,12 +82,12 @@ describe("applyOpenCodeConfig", () => {
   test("uses opencode_model for the opus alias when no opus model is set", () => {
     const env: Record<string, string | undefined> = {
       OPENCODE_API_KEY: "oc_sk_test",
-      OPENCODE_MODEL: "deepseek-v4.1-flash",
+      OPENCODE_MODEL: "glm-5.4",
     };
 
     expect(applyOpenCodeConfig(env)).toBe(true);
-    expect(env.ANTHROPIC_MODEL).toBe("deepseek-v4.1-flash");
-    expect(env.ANTHROPIC_DEFAULT_OPUS_MODEL).toBe("deepseek-v4.1-flash");
+    expect(env.ANTHROPIC_MODEL).toBe("glm-5.4");
+    expect(env.ANTHROPIC_DEFAULT_OPUS_MODEL).toBe("glm-5.4");
   });
 
   test("ignores whitespace-only keys", () => {

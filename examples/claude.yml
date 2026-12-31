@@ -46,7 +46,7 @@ jobs:
           #     main/opus: glm-5.3, sonnet: kimi-k3.1-pro, haiku: hy4-flash
           # Leave opencode_model empty to choose a model per run with
           # `--model <id>` in claude_args instead.
-          # opencode_model: deepseek-v4.1-flash
+          # opencode_model: glm-5.3
           # opencode_opus_model: glm-5.3
           # opencode_sonnet_model: kimi-k3.1-pro
           # opencode_haiku_model: hy4-flash
