@@ -67,8 +67,40 @@
   exists" before it reconnected; a run queued meanwhile stayed queued until
   cancelled and re-triggered.
 
-## 5. Follow-ups
+## 5. DeepSeek web search integration (2026-12-31 later)
+
+Problem: on issue #2 Claude answered "Web 检索工具未被授权" — the action denies
+built-in `WebSearch`/`WebFetch` in tag mode
+(`DISALLOWED_TOOLS: WebSearch,WebFetch`).
+
+Fix — attach the DeepSeek Tools MCP server (repo
+`zzszmyf/claude-deepseek-tools-proxy`, formerly called ds-search) on the
+runner:
+
+- Node 22 installed at `/home/ubuntu/tools/node` (v22.12.0 linux-x64).
+- Repo cloned to `/home/ubuntu/tools/claude-deepseek-tools-proxy`.
+- `.env` copied from the local checkout (mode 600, contains
+  `DEEPSEEK_API_KEY`); the MCP server loads it itself, so no GitHub secret is
+  needed for the tools.
+- Smoke test: `ds-tool.mjs search "LLMLingua prompt compression" --count 2`
+  returned real results from api.deepseek.com.
+- `prompt-ctx` workflow (`8c5168d`, merged to `main`) now passes:
+
+  ```yaml
+  claude_args: |
+    --allowedTools "mcp__deepseek-tools__*"
+    --mcp-config '{"mcpServers":{"deepseek-tools":{"command":"/home/ubuntu/tools/node/bin/node","args":["/home/ubuntu/tools/claude-deepseek-tools-proxy/src/mcp.mjs"]}}}'
+  ```
+
+- Verification run `52976794608`: success, `is_error: false`, model
+  `glm-5.3[1m]`; Claude reported "DeepSeek Search MCP，共 3 次真实调用" and
+  replied with 5 real 2025 papers with arXiv links.
+- Other repos on the same runner can reuse the same `claude_args` block.
+
+## 6. Follow-ups
 
 - Install the runner as a service (with clean env) if it should survive reboots.
 - Rotate the OpenCode Go key that was shared in chat.
 - Close test issue #2 when no longer needed.
+- Keep `/home/ubuntu/tools` in mind as shared runner state; `.env` there is the
+  only copy of the DeepSeek key.

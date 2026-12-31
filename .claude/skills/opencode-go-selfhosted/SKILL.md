@@ -1,6 +1,6 @@
 ---
 name: opencode-go-selfhosted
-description: Add an @claude workflow to a repository using zzszmyf/claude-code-action with an OpenCode Go subscription, on the tencent-us self-hosted runner. Use when onboarding another repository, registering a runner for it, setting OPENCODE_GO_API_KEY, or debugging a failing Claude Code run on self-hosted.
+description: Add an @claude workflow to a repository using zzszmyf/claude-code-action with an OpenCode Go subscription, on the tencent-us self-hosted runner, including DeepSeek web-search MCP (ds-search / claude-deepseek-tools-proxy). Use when onboarding another repository, registering a runner for it, setting OPENCODE_GO_API_KEY, enabling web search/fetch/OCR for Claude, or debugging a failing Claude Code run on self-hosted.
 ---
 
 # OpenCode Go + tencent-us self-hosted runner
@@ -55,6 +55,10 @@ jobs:
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           opencode_api_key: ${{ secrets.OPENCODE_GO_API_KEY }}
+          # Web search / fetch / OCR via DeepSeek Tools MCP on the runner.
+          claude_args: |
+            --allowedTools "mcp__deepseek-tools__*"
+            --mcp-config '{"mcpServers":{"deepseek-tools":{"command":"/home/ubuntu/tools/node/bin/node","args":["/home/ubuntu/tools/claude-deepseek-tools-proxy/src/mcp.mjs"]}}}'
 ```
 
 Notes:
@@ -66,6 +70,10 @@ Notes:
 - `opencode_api_key` is required. Without it the action falls back to the
   default Anthropic API auth and fails validation.
 - Cross-repo `uses:` requires the fork to stay public.
+- The action denies built-in `WebSearch`/`WebFetch` in tag mode
+  (`DISALLOWED_TOOLS`), so without the `claude_args` block above Claude says
+  it has no web access. The DeepSeek Tools MCP server supplies
+  `deepseek_search`, `deepseek_fetch`, `deepseek_ocr`.
 
 ## 2. Set the secret in the target repo
 
@@ -167,6 +175,53 @@ Success looks like: issue comment from `github-actions` with
 and a Go model such as `glm-5.3[1m]`. A result with `is_error: true` and no
 error text usually means a user `~/.claude/settings.json` or inherited
 `ANTHROPIC_*` env leaked into the runner (see step 3).
+
+## 4.5 Web search on the runner (DeepSeek Tools MCP)
+
+`tencent-us` has the search stack installed under `/home/ubuntu/tools`; this is
+global to the machine and reused by every repo using the runner:
+
+- Node 22: `/home/ubuntu/tools/node/bin/node`
+- Repo: `/home/ubuntu/tools/claude-deepseek-tools-proxy`
+  (`https://github.com/zzszmyf/claude-deepseek-tools-proxy`, formerly referred
+  to as ds-search)
+- Credentials: `/home/ubuntu/tools/claude-deepseek-tools-proxy/.env` (mode 600) with `DEEPSEEK_API_KEY=sk-...`. The MCP server loads `.env` itself, so
+  no GitHub secret is needed for the tools. Copy it from the local checkout
+  (`/Users/yifanmeng/Project/claude-deepseek-tools-proxy/.env`) with `scp`,
+  never print it.
+
+One-time install if the paths above are missing:
+
+```bash
+ssh tencent-us 'bash -s' <<'EOF'
+set -e
+mkdir -p /home/ubuntu/tools && cd /home/ubuntu/tools
+[ -x node/bin/node ] || {
+  curl -fsSL https://nodejs.org/dist/v22.12.0/node-v22.12.0-linux-x64.tar.xz -o node.tar.xz
+  tar -xJf node.tar.xz && ln -sfn node-v22.12.0-linux-x64 node && rm node.tar.xz
+}
+[ -d claude-deepseek-tools-proxy/.git ] || \
+  git clone --depth 1 https://github.com/zzszmyf/claude-deepseek-tools-proxy.git
+EOF
+scp /Users/yifanmeng/Project/claude-deepseek-tools-proxy/.env \
+  tencent-us:/home/ubuntu/tools/claude-deepseek-tools-proxy/.env
+ssh tencent-us 'chmod 600 /home/ubuntu/tools/claude-deepseek-tools-proxy/.env'
+```
+
+Smoke test (no key printed):
+
+```bash
+ssh tencent-us '/home/ubuntu/tools/node/bin/node \
+  /home/ubuntu/tools/claude-deepseek-tools-proxy/bin/ds-tool.mjs \
+  search "LLMLingua prompt compression" --count 2 | head -10'
+```
+
+MCP server used by workflows: `src/mcp.mjs`, exposing
+`deepseek_search`, `deepseek_fetch`, `deepseek_ocr`. Wire it in via
+`claude_args` as shown in step 1 (absolute node path + `--allowedTools
+"mcp__deepseek-tools__*"` so calls need no approval). Do not use the
+`install.sh`/`npm link` route for the runner: there is no Node on the runner's
+clean PATH, and the skill must live in the clean HOME.
 
 ## 5. Record it
 

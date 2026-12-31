@@ -125,6 +125,32 @@ cat /proc/$(pgrep -f "actions-runner-<repo>/bin/Runner.Listener" | head -1)/envi
 - 如果要使用 `allowed_non_write_users` 的进程隔离，还需要 `sudo` + `apt-get` 安装
   `bubblewrap`/`socat`（装不了会自动跳过）。
 
+### 联网搜索 / 抓网页 / OCR（DeepSeek Tools MCP）
+
+action 在 tag 模式下会禁用内置 `WebSearch`/`WebFetch`，所以要给 runner 挂
+DeepSeek Tools MCP server（仓库 `zzszmyf/claude-deepseek-tools-proxy`，之前也叫
+ds-search）。tencent-us 上已安装在：
+
+- Node 22：`/home/ubuntu/tools/node/bin/node`
+- 仓库：`/home/ubuntu/tools/claude-deepseek-tools-proxy`
+- 凭证：`/home/ubuntu/tools/claude-deepseek-tools-proxy/.env`（600 权限，
+  `DEEPSEEK_API_KEY=sk-...`，MCP server 自己会读，不需要 GitHub secret）
+
+一次性安装命令与 smoke test 见
+`.claude/skills/opencode-go-selfhosted/SKILL.md` 的 "4.5 Web search on the
+runner"。
+
+workflow 里在 `with:` 下加：
+
+```yaml
+claude_args: |
+  --allowedTools "mcp__deepseek-tools__*"
+  --mcp-config '{"mcpServers":{"deepseek-tools":{"command":"/home/ubuntu/tools/node/bin/node","args":["/home/ubuntu/tools/claude-deepseek-tools-proxy/src/mcp.mjs"]}}}'
+```
+
+提供 `deepseek_search`、`deepseek_fetch`、`deepseek_ocr` 三个工具；多个仓库可以
+复用同一段 `claude_args`。
+
 ### 目标仓库里的 workflow
 
 以 `zzszmyf/prompt-ctx` 为例，文件为 `.github/workflows/claude.yml`：
