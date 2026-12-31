@@ -68,20 +68,50 @@ Claude Code 使用 Anthropic Messages API。OpenCode Go 为它提供了一个兼
 2. 在 tencent-us 上：
 
 ```bash
-mkdir -p ~/actions-runner-claude-code-action && cd ~/actions-runner-claude-code-action
-curl -o actions-runner-linux-x64.tar.gz -L \
-  https://github.com/actions/runner/releases/download/v2.333.1/actions-runner-linux-x64-2.333.1.tar.gz
-tar xzf ./actions-runner-linux-x64.tar.gz
-./config.sh --url https://github.com/zzszmyf/claude-code-action \
+mkdir -p ~/actions-runner-<repo> ~/runner-home-<repo>/.local/bin
+cd ~/actions-runner-<repo>
+cp ~/actions-runner/actions-runner-linux-x64-*.tar.gz . && tar xzf actions-runner-linux-x64-*.tar.gz
+./config.sh --url https://github.com/zzszmyf/<repo> \
   --token <REGISTRATION_TOKEN> \
-  --name tencent-us-claude-code-action \
-  --labels tencent-us
-sudo ./svc.sh install ubuntu
-sudo ./svc.sh start
+  --name tencent-us-<repo> \
+  --labels tencent-us --unattended --replace
+
+# 用独立的 tmux socket + 干净的环境启动（见下面“必须隔离环境”）
+tmux -L <repo>-runner new-session -d -s runner -c /home/ubuntu/actions-runner-<repo> \
+  'exec env -i HOME=/home/ubuntu/runner-home-<repo> USER=ubuntu LOGNAME=ubuntu SHELL=/bin/bash PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin LANG=C.UTF-8 TERM=xterm ./run.sh'
 ```
 
 默认标签 `self-hosted`、`Linux`、`X64` 会自动加上，所以 workflow 用
 `runs-on: [self-hosted, linux, x64, tencent-us]` 即可选中这台机器。
+
+### 必须隔离 runner 的环境（重要）
+
+`tencent-us` 上有两个会污染 runner 的东西，2026-12-31 首次跑 `prompt-ctx` 时就是
+被它们坑到 `is_error: true`：
+
+1. `/home/ubuntu/.claude/settings.json`（用户自己跑 `opencode-console setup` 生成的）
+   里有 `model: deepseek-flash[1m]`、hooks、env、apiKeyHelper。Claude Code 会加载
+   user settings，导致 action 设置的模型和凭证被覆盖。所以 runner 的 `HOME` 必须
+   指向一个干净目录（如 `/home/ubuntu/runner-home-<repo>`）。
+2. 默认 tmux server 的全局环境里有用户自己 Claude Code 会话留下的 `ANTHROPIC_*`、
+   `CLAUDE_*` 变量（`tmux show-environment -g` 可见，包括 `ANTHROPIC_MODEL` 和
+   token）。直接用默认 tmux 起 runner 会继承它们。所以要用 **独立 socket**
+   （`tmux -L <repo>-runner`）并且 `env -i ...`。
+
+如果要用 `systemd`/`svc.sh` 常驻，也要给服务设置 `Environment=HOME=/home/ubuntu/runner-home-<repo>`
+和干净环境，不要让它继承用户环境。
+
+验证：
+
+```bash
+cat /proc/$(pgrep -f "actions-runner-<repo>/bin/Runner.Listener" | head -1)/environ \
+  | tr '\0' '\n' | grep -E "ANTHROPIC|CLAUDE|OPENCODE|^HOME="
+# 只应看到 HOME=/home/ubuntu/runner-home-<repo>
+```
+
+重启 runner 后 GitHub 可能还会保留旧 session（`A session for this runner already exists`，
+状态 `offline`）约 2-3 分钟；等 `gh api repos/<owner>/<repo>/actions/runners` 显示
+`online` 后再触发。如果此时新的 run 一直 `queued`，取消后用新评论重新触发即可。
 
 ### Runner 环境要求
 
