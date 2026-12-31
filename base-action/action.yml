@@ -47,15 +47,15 @@ inputs:
     required: false
     default: ""
   opencode_opus_model:
-    description: "OpenCode model ID for the opus alias (defaults to opencode_model, or glm-5.3 when that is empty)."
+    description: "OpenCode model ID for the opus alias (defaults to opencode_model, or deepseek-v4.1-flash when that is empty)."
     required: false
     default: ""
   opencode_sonnet_model:
-    description: "OpenCode model ID for the sonnet alias (default: kimi-k3.1-pro)."
+    description: "OpenCode model ID for the sonnet alias (default: deepseek-v4.1-flash)."
     required: false
     default: ""
   opencode_haiku_model:
-    description: "OpenCode model ID for the haiku alias, used for background tasks (default: hy4-flash)."
+    description: "OpenCode model ID for the haiku alias, used for background tasks (default: deepseek-v4.1-flash)."
     required: false
     default: ""
   anthropic_federation_rule_id:

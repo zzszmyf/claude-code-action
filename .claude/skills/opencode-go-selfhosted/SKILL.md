@@ -23,8 +23,8 @@ repository. Reference: `docs/opencode-go-selfhosted.md` in this repo.
 - OpenCode Go endpoint: `https://opencode.ai/inference/go/anthropic` with
   `ANTHROPIC_AUTH_TOKEN` (not `ANTHROPIC_API_KEY`). Key starts with `oc_sk_`,
   created in a **Go-subscribed workspace** at https://opencode.ai/console under
-  API keys. Default model aliases: opus `glm-5.3`, sonnet `kimi-k3.1-pro`,
-  haiku `hy4-flash`.
+  API keys. Default model aliases (this fork): opus/sonnet/haiku all
+  `deepseek-v4.1-flash`.
 - `tencent-us` (`ssh tencent-us`, Ubuntu 24.04 x64) already hosts runners bound
   to `zzszmyf/isc-community`. A runner can be bound to **one** repo only, so
   each new repo needs its own runner directory + registration.
@@ -99,7 +99,7 @@ Optional smoke test of the key (no secret printed):
 curl -sS https://opencode.ai/inference/go/anthropic/v1/messages \
   -H "Authorization: Bearer $KEY" -H "content-type: application/json" \
   -H "anthropic-version: 2023-06-01" -H "x-opencode-session: ses_test" \
-  -d '{"model":"hy4-flash","max_tokens":8,"messages":[{"role":"user","content":"Reply OK"}]}'
+  -d '{"model":"deepseek-v4.1-flash","max_tokens":8,"messages":[{"role":"user","content":"Reply OK"}]}'
 ```
 
 A valid Go key returns HTTP 200 and `usage.opencode.billing_source == "go"`.
@@ -178,7 +178,7 @@ gh run view <run-id> -R <owner>/<repo> --log | grep -E '"model"|is_error|subtype
 
 Success looks like: issue comment from `github-actions` with
 `**Claude finished ...**`; log shows `"subtype": "success"`, `"is_error": false`,
-and a Go model such as `glm-5.3[1m]`. A result with `is_error: true` and no
+and a Go model such as `deepseek-v4.1-flash[1m]`. A result with `is_error: true` and no
 error text usually means a user `~/.claude/settings.json` or inherited
 `ANTHROPIC_*` env leaked into the runner (see step 3).
 

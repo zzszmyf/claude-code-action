@@ -23,9 +23,9 @@ Claude Code 使用 Anthropic Messages API。OpenCode Go 为它提供了一个兼
 | -------------------------------- | -------------------------------------------- |
 | `ANTHROPIC_BASE_URL`             | `https://opencode.ai/inference/go/anthropic` |
 | `ANTHROPIC_AUTH_TOKEN`           | `oc_sk_...`（Go 订阅 workspace 的 API key）  |
-| `ANTHROPIC_DEFAULT_OPUS_MODEL`   | 默认 `glm-5.3`                               |
-| `ANTHROPIC_DEFAULT_SONNET_MODEL` | 默认 `kimi-k3.1-pro`                         |
-| `ANTHROPIC_DEFAULT_HAIKU_MODEL`  | 默认 `hy4-flash`（后台任务用，额度大）       |
+| `ANTHROPIC_DEFAULT_OPUS_MODEL`   | 默认 `deepseek-v4.1-flash`                   |
+| `ANTHROPIC_DEFAULT_SONNET_MODEL` | 默认 `deepseek-v4.1-flash`                   |
+| `ANTHROPIC_DEFAULT_HAIKU_MODEL`  | 默认 `deepseek-v4.1-flash`（后台任务用）     |
 
 注意：
 
@@ -45,9 +45,9 @@ Claude Code 使用 Anthropic Messages API。OpenCode Go 为它提供了一个兼
 | `opencode_api_key`      | 空                                           | 设置后启用 OpenCode Go 模式；存为 secret，例如 `OPENCODE_GO_API_KEY`             |
 | `opencode_base_url`     | `https://opencode.ai/inference/go/anthropic` | 改用 Console 按量付费时设为 `https://opencode.ai/inference/anthropic`            |
 | `opencode_model`        | 空                                           | 作为 `ANTHROPIC_MODEL`。留空时可用 `claude_args: --model <id>` 或走 sonnet alias |
-| `opencode_opus_model`   | 空                                           | opus alias 的模型；留空时用 `opencode_model`，仍为空则 `glm-5.3`                 |
-| `opencode_sonnet_model` | 空                                           | sonnet alias 的模型；默认 `kimi-k3.1-pro`                                        |
-| `opencode_haiku_model`  | 空                                           | haiku alias（后台任务）的模型；默认 `hy4-flash`                                  |
+| `opencode_opus_model`   | 空                                           | opus alias 的模型；留空时用 `opencode_model`，仍为空则 `deepseek-v4.1-flash`     |
+| `opencode_sonnet_model` | 空                                           | sonnet alias 的模型；默认 `deepseek-v4.1-flash`                                  |
+| `opencode_haiku_model`  | 空                                           | haiku alias（后台任务）的模型；默认 `deepseek-v4.1-flash`                        |
 
 示例见 [`examples/claude.yml`](../examples/claude.yml)。
 

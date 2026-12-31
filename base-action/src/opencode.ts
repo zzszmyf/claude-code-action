@@ -15,15 +15,15 @@ export const OPENCODE_GO_BASE_URL =
  * Default OpenCode Go model IDs for the Claude Code model aliases.
  *
  * OpenCode Go translates requests for models that do not speak Anthropic
- * Messages, so every alias has to point at a Go model ID. The haiku alias is
- * used for background tasks, so it defaults to a model with a large monthly
- * allowance (hy4-flash). Keep these in sync with the model list at
- * https://opencode.ai/inference/go/v1/models.
+ * Messages, so every alias has to point at a Go model ID. This fork defaults
+ * every alias (including haiku, used for background tasks) to DeepSeek V4.1
+ * Flash. Override with opencode_model / opencode_*_model or claude_args
+ * `--model`. Keep IDs in sync with https://opencode.ai/inference/go/v1/models.
  */
 export const OPENCODE_DEFAULT_MODELS = {
-  opus: "glm-5.3",
-  sonnet: "kimi-k3.1-pro",
-  haiku: "hy4-flash",
+  opus: "deepseek-v4.1-flash",
+  sonnet: "deepseek-v4.1-flash",
+  haiku: "deepseek-v4.1-flash",
 } as const;
 
 export type OpenCodeEnv = Record<string, string | undefined>;
