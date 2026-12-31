@@ -97,7 +97,15 @@ runner:
   replied with 5 real 2025 papers with arXiv links.
 - Other repos on the same runner can reuse the same `claude_args` block.
 
-## 6. Follow-ups
+## 6. Runner repo
+
+Runner changes are versioned separately in the private repo
+`zzszmyf/tencent-us-runner` (commit `41e7760`): `scripts/setup-runner.sh`,
+`scripts/install-deepseek-tools.sh`, `scripts/status.sh`,
+`scripts/stop-runner.sh`, `systemd/actions-runner@.service`,
+`docs/state-2026-12-31.md`, `.env.example` (no secrets committed).
+
+## 7. Follow-ups
 
 - Install the runner as a service (with clean env) if it should survive reboots.
 - Rotate the OpenCode Go key that was shared in chat.

@@ -1,5 +1,10 @@
 # OpenCode Go + Self-Hosted Runner (fork 说明)
 
+> runner 的脚本和机器状态另外沉淀在私有仓库
+> [`zzszmyf/tencent-us-runner`](https://github.com/zzszmyf/tencent-us-runner)：
+> `scripts/setup-runner.sh`、`scripts/install-deepseek-tools.sh`、
+> `docs/state-*.md`。新仓库接入优先用那里的脚本。
+
 这个 fork 在官方 action 的基础上加了两件事：
 
 1. 支持用 **OpenCode Go 订阅** 驱动 Claude Code（新增 `opencode_*` 输入）。

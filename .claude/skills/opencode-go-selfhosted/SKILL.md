@@ -10,6 +10,10 @@ repository. Reference: `docs/opencode-go-selfhosted.md` in this repo.
 
 ## 0. Facts to check first
 
+- Runner repo (private): https://github.com/zzszmyf/tencent-us-runner —
+  `scripts/setup-runner.sh` (register + start isolated tmux runner),
+  `scripts/install-deepseek-tools.sh`, `scripts/status.sh`,
+  `docs/state-*.md`. Use these scripts instead of retyping commands.
 - Fork: https://github.com/zzszmyf/claude-code-action (public), default branch
   `main`, supports inputs `opencode_api_key`, `opencode_base_url`,
   `opencode_model`, `opencode_opus_model`, `opencode_sonnet_model`,
