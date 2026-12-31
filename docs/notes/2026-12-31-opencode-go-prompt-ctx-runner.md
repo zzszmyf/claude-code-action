@@ -105,7 +105,19 @@ Runner changes are versioned separately in the private repo
 `scripts/stop-runner.sh`, `systemd/actions-runner@.service`,
 `docs/state-2026-12-31.md`, `.env.example` (no secrets committed).
 
-## 7. Follow-ups
+## 7. Model switch to DeepSeek V4.1 Flash (2027-01-01)
+
+- Fork default (`OPENCODE_DEFAULT_MODELS`) changed so opus/sonnet/haiku aliases
+  all point at `deepseek-v4.1-flash`; docs/skill/README/examples updated.
+- `prompt-ctx` (`732fad5`) and `learning-notes` (`e182914`) workflows set
+  `opencode_model: deepseek-v4.1-flash` explicitly; `tencent-us-runner`
+  onboarding template (`267b9e6`) does the same for new repos.
+- Local `~/.claude/settings.json` model restored to
+  `opencode-go/deepseek-v4.1-flash`.
+- Verification: learning-notes run `52999533575` — success, log
+  `"model": "deepseek-v4.1-flash"`, `is_error: false`.
+
+## 8. Follow-ups
 
 - Install the runner as a service (with clean env) if it should survive reboots.
 - Rotate the OpenCode Go key that was shared in chat.
