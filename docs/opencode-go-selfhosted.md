@@ -1,0 +1,138 @@
+# OpenCode Go + Self-Hosted Runner (fork 说明)
+
+这个 fork 在官方 action 的基础上加了两件事：
+
+1. 支持用 **OpenCode Go 订阅** 驱动 Claude Code（新增 `opencode_*` 输入）。
+2. `examples/` 下的示例 workflow 改为跑在 **`tencent-us` self-hosted runner** 上。
+
+> 仓库自身的 `.github/workflows/`（`claude.yml`、`claude-review.yml`、`test-*.yml`、
+> `workflow-hardening.yml`）仍然使用 GitHub 托管的 `ubuntu-24.04-firewall` runner，
+> 这是本仓库自己的安全策略，不受此 fork 改动影响。
+
+## 1. OpenCode Go 接入
+
+Claude Code 使用 Anthropic Messages API。OpenCode Go 为它提供了一个兼容端点
+（[官方文档](https://opencode.ai/docs/console/harnesses/claude-code/)）：
+
+| 配置项                           | 值                                           |
+| -------------------------------- | -------------------------------------------- |
+| `ANTHROPIC_BASE_URL`             | `https://opencode.ai/inference/go/anthropic` |
+| `ANTHROPIC_AUTH_TOKEN`           | `oc_sk_...`（Go 订阅 workspace 的 API key）  |
+| `ANTHROPIC_DEFAULT_OPUS_MODEL`   | 默认 `glm-5.3`                               |
+| `ANTHROPIC_DEFAULT_SONNET_MODEL` | 默认 `kimi-k3.1-pro`                         |
+| `ANTHROPIC_DEFAULT_HAIKU_MODEL`  | 默认 `hy4-flash`（后台任务用，额度大）       |
+
+注意：
+
+- 必须用 `ANTHROPIC_AUTH_TOKEN`，**不是** `ANTHROPIC_API_KEY`。Action 在设置
+  `opencode_api_key` 时会自动清掉 `ANTHROPIC_API_KEY`、`CLAUDE_CODE_OAUTH_TOKEN`
+  和 WIF 变量，避免它们抢先生效。
+- key 必须来自 **订阅了 Go 的 workspace**；free 模型只能在 OpenCode 里用，其它
+  harness 会收到 403。CI/共享机器建议用 owner/admin 创建的 service account key。
+- OpenCode Go 要求请求带稳定的 session ID。Claude Code 发的原生 session header
+  会被 Go 识别，不需要额外配置。
+- 可用模型列表：`curl https://opencode.ai/inference/go/v1/models`。
+
+### Action 输入
+
+| 输入                    | 默认值                                       | 说明                                                                             |
+| ----------------------- | -------------------------------------------- | -------------------------------------------------------------------------------- |
+| `opencode_api_key`      | 空                                           | 设置后启用 OpenCode Go 模式；存为 secret，例如 `OPENCODE_GO_API_KEY`             |
+| `opencode_base_url`     | `https://opencode.ai/inference/go/anthropic` | 改用 Console 按量付费时设为 `https://opencode.ai/inference/anthropic`            |
+| `opencode_model`        | 空                                           | 作为 `ANTHROPIC_MODEL`。留空时可用 `claude_args: --model <id>` 或走 sonnet alias |
+| `opencode_opus_model`   | 空                                           | opus alias 的模型；留空时用 `opencode_model`，仍为空则 `glm-5.3`                 |
+| `opencode_sonnet_model` | 空                                           | sonnet alias 的模型；默认 `kimi-k3.1-pro`                                        |
+| `opencode_haiku_model`  | 空                                           | haiku alias（后台任务）的模型；默认 `hy4-flash`                                  |
+
+示例见 [`examples/claude.yml`](../examples/claude.yml)。
+
+### 权限模式
+
+设置了自定义 `ANTHROPIC_BASE_URL` 时，action 不再默认开启 auto mode（安全审查
+可能依赖网关透传）。`@claude` tag 模式会回落到 `acceptEdits`；如果走 agent 模式
+或你的网关支持 auto mode，可在 `claude_args` 中显式加 `--permission-mode auto`，
+或显式指定 `--permission-mode acceptEdits`。
+
+## 2. tencent-us self-hosted runner
+
+`tencent-us` 是 Ubuntu 24.04 x64 机器。现有 runner 只注册给了
+`zzszmyf/isc-community`，GitHub 的一个 runner 同一时间只能绑定一个仓库/组织，所以
+**需要为 fork（或使用该 action 的目标仓库）在 tencent-us 上新增一个 runner**。
+
+### 注册 runner（在 tencent-us 上执行）
+
+1. 在 GitHub 仓库（`zzszmyf/claude-code-action` 或目标仓库如
+   `zzszmyf/prompt-ctx`）的 Settings → Actions → Runners → New self-hosted runner
+   页面获取 `./config.sh` 命令和 registration token；或在本地用
+   `gh api -X POST repos/<owner>/<repo>/actions/runners/registration-token --jq .token`。
+2. 在 tencent-us 上：
+
+```bash
+mkdir -p ~/actions-runner-claude-code-action && cd ~/actions-runner-claude-code-action
+curl -o actions-runner-linux-x64.tar.gz -L \
+  https://github.com/actions/runner/releases/download/v2.333.1/actions-runner-linux-x64-2.333.1.tar.gz
+tar xzf ./actions-runner-linux-x64.tar.gz
+./config.sh --url https://github.com/zzszmyf/claude-code-action \
+  --token <REGISTRATION_TOKEN> \
+  --name tencent-us-claude-code-action \
+  --labels tencent-us
+sudo ./svc.sh install ubuntu
+sudo ./svc.sh start
+```
+
+默认标签 `self-hosted`、`Linux`、`X64` 会自动加上，所以 workflow 用
+`runs-on: [self-hosted, linux, x64, tencent-us]` 即可选中这台机器。
+
+### Runner 环境要求
+
+- 能访问公网：`github.com`、`api.anthropic.com`（GitHub App token 交换）、
+  `opencode.ai`、`claude.ai`（安装 Claude Code CLI）、npm/bun 源等。
+- `git`、`curl`、`bash`；Bun 由 action 里的 `oven-sh/setup-bun` 自动安装；
+  Claude Code CLI 由 action 自动安装。
+- 建议使用**一次性（ephemeral）runner**，避免 job 之间残留 home 目录和全局 git
+  配置；如果用持久 runner，任务被强杀后注意检查 `~/.gitconfig` 里的
+  `safe.bareRepository` 等配置。
+- 如果要使用 `allowed_non_write_users` 的进程隔离，还需要 `sudo` + `apt-get` 安装
+  `bubblewrap`/`socat`（装不了会自动跳过）。
+
+### 目标仓库里的 workflow
+
+以 `zzszmyf/prompt-ctx` 为例，文件为 `.github/workflows/claude.yml`：
+
+```yaml
+name: Claude Code
+on:
+  issue_comment: { types: [created] }
+  pull_request_review_comment: { types: [created] }
+  issues: { types: [opened, assigned] }
+  pull_request_review: { types: [submitted] }
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  id-token: write
+  actions: read
+jobs:
+  claude:
+    if: |
+      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
+      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
+      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
+      (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
+    runs-on: [self-hosted, linux, x64, tencent-us]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+      - uses: zzszmyf/claude-code-action@main
+        with:
+          opencode_api_key: ${{ secrets.OPENCODE_GO_API_KEY }}
+```
+
+准备事项：
+
+- 在目标仓库（或组织级）添加 secret `OPENCODE_GO_API_KEY`。
+- 跨仓库引用要求 fork 仓库是 **public**；`@main` 会随 fork 变化，稳定后建议打 tag
+  并 pin 到具体 commit SHA。
+- GitHub 侧身份：安装官方 Claude GitHub App 到目标仓库，或者传
+  `github_token: ${{ secrets.GITHUB_TOKEN }}`（需要 `permissions:` 里的写权限）。

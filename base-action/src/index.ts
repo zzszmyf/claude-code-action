@@ -6,6 +6,7 @@ import { preparePrompt } from "./prepare-prompt";
 import { runClaude } from "./run-claude";
 import { setupClaudeCodeSettings } from "./setup-claude-code-settings";
 import { validateEnvironmentVariables } from "./validate-env";
+import { applyOpenCodeConfig } from "./opencode";
 import { installPlugins } from "./install-plugins";
 import { onCancel } from "./cancel";
 import { findProgramsOnPathOnly } from "./program-lookup";
@@ -30,6 +31,10 @@ async function run() {
     () => isFinishing,
   );
   findProgramsOnPathOnly();
+  if (process.env.OPENCODE_API_KEY?.trim()) {
+    core.setSecret(process.env.OPENCODE_API_KEY.trim());
+    applyOpenCodeConfig();
+  }
   try {
     // When workload identity federation is configured, fetch the GitHub OIDC
     // identity token and expose it to the CLI before validating auth env vars.

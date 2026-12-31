@@ -8,6 +8,13 @@ export function validateEnvironmentVariables() {
   const useFoundry = process.env.CLAUDE_CODE_USE_FOUNDRY === "1";
   const anthropicApiKey = process.env.ANTHROPIC_API_KEY;
   const claudeCodeOAuthToken = process.env.CLAUDE_CODE_OAUTH_TOKEN;
+  // Gateways such as OpenCode Go use ANTHROPIC_AUTH_TOKEN (a bearer token)
+  // against a custom ANTHROPIC_BASE_URL. Only accept it together with a base
+  // URL so a stray token cannot silently replace the default Anthropic API.
+  const hasAuthTokenWithBaseUrl = Boolean(
+    process.env.ANTHROPIC_AUTH_TOKEN?.trim() &&
+      process.env.ANTHROPIC_BASE_URL?.trim(),
+  );
   const federationRuleId = process.env.ANTHROPIC_FEDERATION_RULE_ID;
   const federationOrganizationId = process.env.ANTHROPIC_ORGANIZATION_ID;
   const hasWorkloadIdentity = Boolean(
@@ -28,14 +35,19 @@ export function validateEnvironmentVariables() {
   }
 
   if (!useBedrock && !useVertex && !useFoundry) {
-    if (!anthropicApiKey && !claudeCodeOAuthToken && !hasWorkloadIdentity) {
+    if (
+      !anthropicApiKey &&
+      !claudeCodeOAuthToken &&
+      !hasWorkloadIdentity &&
+      !hasAuthTokenWithBaseUrl
+    ) {
       if (hasPartialWorkloadIdentity) {
         errors.push(
           "Workload identity federation requires both ANTHROPIC_FEDERATION_RULE_ID and ANTHROPIC_ORGANIZATION_ID to be set.",
         );
       } else {
         errors.push(
-          "Either ANTHROPIC_API_KEY, CLAUDE_CODE_OAUTH_TOKEN, or workload identity federation (ANTHROPIC_FEDERATION_RULE_ID and ANTHROPIC_ORGANIZATION_ID) is required when using direct Anthropic API.",
+          "Either ANTHROPIC_API_KEY, CLAUDE_CODE_OAUTH_TOKEN, workload identity federation (ANTHROPIC_FEDERATION_RULE_ID and ANTHROPIC_ORGANIZATION_ID), or ANTHROPIC_AUTH_TOKEN with ANTHROPIC_BASE_URL is required when using direct Anthropic API.",
         );
       }
     }

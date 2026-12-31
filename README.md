@@ -58,6 +58,7 @@ Each solution includes complete working examples, configuration details, and exp
 - [Configuration](./docs/configuration.md) - MCP servers, permissions, environment variables, and advanced settings
 - [Experimental Features](./docs/experimental.md) - Execution modes and network restrictions
 - [Cloud Providers](./docs/cloud-providers.md) - AWS Bedrock, Google Vertex AI, and Microsoft Foundry setup
+- [OpenCode Go + Self-Hosted Runner](./docs/opencode-go-selfhosted.md) - OpenCode Go subscription support and running this fork on a `tencent-us` self-hosted runner
 - [Capabilities & Limitations](./docs/capabilities-and-limitations.md) - What Claude can and cannot do
 - [Security](./docs/security.md) - Access control, permissions, and commit signing
 - [FAQ](./docs/faq.md) - Common questions and troubleshooting

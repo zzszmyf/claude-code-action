@@ -78,6 +78,30 @@ inputs:
   claude_code_oauth_token:
     description: "Claude Code OAuth token (alternative to anthropic_api_key)"
     required: false
+  opencode_api_key:
+    description: "OpenCode Go (or Console) API key (oc_sk_...). When set, Claude Code uses the OpenCode Go Anthropic-compatible endpoint with ANTHROPIC_AUTH_TOKEN instead of an Anthropic API key. Use a key from a workspace subscribed to Go. See https://opencode.ai/docs/console/harnesses/claude-code/"
+    required: false
+    default: ""
+  opencode_base_url:
+    description: "OpenCode gateway base URL. Defaults to the Go endpoint https://opencode.ai/inference/go/anthropic; use https://opencode.ai/inference/anthropic for pay-as-you-go Console."
+    required: false
+    default: ""
+  opencode_model:
+    description: "OpenCode model ID used as ANTHROPIC_MODEL. Leave empty to let claude_args --model or the sonnet alias decide."
+    required: false
+    default: ""
+  opencode_opus_model:
+    description: "OpenCode model ID for the opus alias (defaults to opencode_model, or glm-5.3 when that is empty)."
+    required: false
+    default: ""
+  opencode_sonnet_model:
+    description: "OpenCode model ID for the sonnet alias (default: kimi-k3.1-pro)."
+    required: false
+    default: ""
+  opencode_haiku_model:
+    description: "OpenCode model ID for the haiku alias, used for background tasks (default: hy4-flash)."
+    required: false
+    default: ""
   anthropic_federation_rule_id:
     description: "Workload identity federation rule ID (fdrl_...). When set with anthropic_organization_id, the action authenticates to the Claude API by exchanging the workflow's GitHub OIDC token instead of using a static API key. Requires `id-token: write` permission."
     required: false
@@ -377,7 +401,15 @@ runs:
         ANTHROPIC_WORKSPACE_ID: ${{ inputs.anthropic_workspace_id }}
         ANTHROPIC_OIDC_AUDIENCE: ${{ inputs.anthropic_oidc_audience }}
         ANTHROPIC_BASE_URL: ${{ env.ANTHROPIC_BASE_URL }}
+        ANTHROPIC_AUTH_TOKEN: ${{ env.ANTHROPIC_AUTH_TOKEN }}
         ANTHROPIC_CUSTOM_HEADERS: ${{ env.ANTHROPIC_CUSTOM_HEADERS }}
+        # OpenCode Go / Console gateway.
+        OPENCODE_API_KEY: ${{ inputs.opencode_api_key }}
+        OPENCODE_BASE_URL: ${{ inputs.opencode_base_url }}
+        OPENCODE_MODEL: ${{ inputs.opencode_model }}
+        OPENCODE_OPUS_MODEL: ${{ inputs.opencode_opus_model }}
+        OPENCODE_SONNET_MODEL: ${{ inputs.opencode_sonnet_model }}
+        OPENCODE_HAIKU_MODEL: ${{ inputs.opencode_haiku_model }}
         CLAUDE_CODE_USE_BEDROCK: ${{ inputs.use_bedrock == 'true' && '1' || '' }}
         CLAUDE_CODE_USE_VERTEX: ${{ inputs.use_vertex == 'true' && '1' || '' }}
         CLAUDE_CODE_USE_FOUNDRY: ${{ inputs.use_foundry == 'true' && '1' || '' }}

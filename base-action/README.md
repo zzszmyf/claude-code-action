@@ -130,6 +130,12 @@ Do not set `anthropic_api_key` or `claude_code_oauth_token` alongside the federa
 | `claude_args`                    | Additional arguments to pass directly to the Claude CLI                                                                 | No       | `''`          |
 | `anthropic_api_key`              | Anthropic API key for direct Anthropic API authentication                                                               | No       | `''`          |
 | `claude_code_oauth_token`        | Claude Code OAuth token as an alternative to an Anthropic API key                                                       | No       | `''`          |
+| `opencode_api_key`               | OpenCode Go (or Console) API key (oc*sk*...). Uses ANTHROPIC_AUTH_TOKEN against the OpenCode gateway when set           | No       | `''`          |
+| `opencode_base_url`              | OpenCode gateway base URL. Defaults to the Go endpoint https://opencode.ai/inference/go/anthropic                       | No       | `''`          |
+| `opencode_model`                 | OpenCode model ID used as ANTHROPIC_MODEL. Leave empty to use claude_args `--model` or the sonnet alias                 | No       | `''`          |
+| `opencode_opus_model`            | OpenCode model ID for the opus alias (defaults to `opencode_model`, or `glm-5.3` when that is empty)                    | No       | `''`          |
+| `opencode_sonnet_model`          | OpenCode model ID for the sonnet alias (default `kimi-k3.1-pro`)                                                        | No       | `''`          |
+| `opencode_haiku_model`           | OpenCode model ID for the haiku alias used for background tasks (default `hy4-flash`)                                   | No       | `''`          |
 | `anthropic_federation_rule_id`   | Workload identity federation rule ID (fdrl\_...). Requires `id-token: write` permission                                 | No       | `''`          |
 | `anthropic_organization_id`      | Anthropic organization UUID used for workload identity federation                                                       | No       | `''`          |
 | `anthropic_service_account_id`   | Service account ID (svac\_...) the federated token acts as                                                              | No       | `''`          |

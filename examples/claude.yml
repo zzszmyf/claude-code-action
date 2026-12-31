@@ -17,7 +17,7 @@ jobs:
       (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@claude')) ||
       (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
       (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, tencent-us]
     permissions:
       contents: write
       pull-requests: write
@@ -32,9 +32,24 @@ jobs:
 
       - name: Run Claude Code
         id: claude
-        uses: anthropics/claude-code-action@v1
+        # This fork's action: adds OpenCode Go support (opencode_* inputs).
+        # Pin to a commit SHA or tag for stability once you are happy with it.
+        uses: zzszmyf/claude-code-action@main
         with:
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # OpenCode Go subscription key (oc_sk_...). Create it in a workspace
+          # subscribed to Go: https://opencode.ai/console (API keys in the
+          # account menu). For CI/shared machines, owners and admins can create
+          # a service account key instead so usage is not tied to one person.
+          opencode_api_key: ${{ secrets.OPENCODE_GO_API_KEY }}
+
+          # Optional: OpenCode model IDs. Defaults follow the OpenCode Go docs:
+          #     main/opus: glm-5.3, sonnet: kimi-k3.1-pro, haiku: hy4-flash
+          # Leave opencode_model empty to choose a model per run with
+          # `--model <id>` in claude_args instead.
+          # opencode_model: deepseek-v4.1-flash
+          # opencode_opus_model: glm-5.3
+          # opencode_sonnet_model: kimi-k3.1-pro
+          # opencode_haiku_model: hy4-flash
 
           # Optional: Customize the trigger phrase (default: @claude)
           # trigger_phrase: "/claude"
@@ -44,7 +59,8 @@ jobs:
 
           # Optional: Configure Claude's behavior with CLI arguments
           # claude_args: |
-          #   --model claude-opus-4-1-20250805
+          #   --model kimi-k3.1-pro
+          #   --permission-mode acceptEdits
           #   --max-turns 10
           #   --allowedTools "Bash(npm install),Bash(npm run build),Bash(npm run test:*),Bash(npm run lint:*)"
           #   --system-prompt "Follow our coding standards. Ensure all new code has tests. Use TypeScript for new files."

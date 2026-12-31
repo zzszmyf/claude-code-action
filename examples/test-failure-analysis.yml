@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   detect-flaky:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, tencent-us]
     # The action skips a fork's run by default, so skip it here too
     if: >-
       github.event.workflow_run.conclusion == 'failure' &&

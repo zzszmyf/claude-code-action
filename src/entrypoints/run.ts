@@ -81,6 +81,7 @@ import { redactSecrets } from "../github/utils/sanitizer";
 import { setupWorkloadIdentity } from "../../base-action/src/workload-identity";
 import type { WorkloadIdentityHandle } from "../../base-action/src/workload-identity";
 import { validateEnvironmentVariables } from "../../base-action/src/validate-env";
+import { applyOpenCodeConfig } from "../../base-action/src/opencode";
 import { setupClaudeCodeSettings } from "../../base-action/src/setup-claude-code-settings";
 import { installPlugins } from "../../base-action/src/install-plugins";
 import { preparePrompt } from "../../base-action/src/prepare-prompt";
@@ -209,6 +210,13 @@ async function run() {
 
   findProgramsOnPathOnly();
 
+  // Point Claude Code at OpenCode Go when opencode_api_key is provided, and
+  // mask the key in the logs before anything else can print it.
+  if (process.env.OPENCODE_API_KEY?.trim()) {
+    core.setSecret(process.env.OPENCODE_API_KEY.trim());
+    applyOpenCodeConfig();
+  }
+
   let githubToken: string | undefined;
   let commentId: number | undefined;
   let claudeBranch: string | undefined;
@@ -270,7 +278,9 @@ async function run() {
           process.env.OVERRIDE_GITHUB_TOKEN ||
           process.env.ACTIONS_ID_TOKEN_REQUEST_URL ||
           process.env.ANTHROPIC_API_KEY ||
-          process.env.CLAUDE_CODE_OAUTH_TOKEN
+          process.env.CLAUDE_CODE_OAUTH_TOKEN ||
+          process.env.ANTHROPIC_AUTH_TOKEN ||
+          process.env.OPENCODE_API_KEY
         ));
     if (isRefusedFork && !hasRepositoryCredentials) {
       core.warning(FORK_REFUSED);
