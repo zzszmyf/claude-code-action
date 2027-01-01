@@ -11,8 +11,12 @@ repository. Reference: `docs/opencode-go-selfhosted.md` in this repo.
 ## 0. Facts to check first
 
 - Runner repo (private): https://github.com/zzszmyf/tencent-us-runner —
-  fastest path: `scripts/onboard-repo.sh [--pr] <owner>/<repo> <local-repo-path>`
-  (adds workflow, sets secret, registers/starts runner, waits online).
+  fastest path:
+  `scripts/onboard-repo.sh [--pr] [--with-docs-qa] <owner>/<repo> <local-repo-path>`
+  (adds workflow with `scripts/*` allowlist, sets secret, registers/starts
+  runner, waits online). `--with-docs-qa` also installs
+  `templates/docs-qa/` (lint/render/screenshot/preview_slices scripts +
+  CLAUDE.md snippet) so doc-QA repos inherit the learning-notes tooling.
   Other scripts: `scripts/setup-runner.sh` (register + start isolated tmux
   runner), `scripts/install-deepseek-tools.sh`, `scripts/status.sh`,
   `docs/state-*.md`. Use these scripts instead of retyping commands.
@@ -61,9 +65,10 @@ jobs:
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           opencode_api_key: ${{ secrets.OPENCODE_GO_API_KEY }}
-          # Web search / fetch / OCR via DeepSeek Tools MCP on the runner.
+          # Web search / fetch / OCR via DeepSeek Tools MCP on the runner,
+          # plus repo scripts (lint/render/screenshot helpers).
           claude_args: |
-            --allowedTools "mcp__deepseek-tools__*"
+            --allowedTools "mcp__deepseek-tools__*,Bash(python3 scripts/*),Bash(bash scripts/*),Bash(/home/ubuntu/.claude/skills/gstack/browse/dist/browse:*)"
             --mcp-config '{"mcpServers":{"deepseek-tools":{"command":"/home/ubuntu/tools/node/bin/node","args":["/home/ubuntu/tools/claude-deepseek-tools-proxy/src/mcp.mjs"]}}}'
 ```
 
